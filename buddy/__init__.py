@@ -1,0 +1,1 @@
+"""Documentation-grounded onboarding assistant."""

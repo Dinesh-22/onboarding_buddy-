@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Onboarding Buddy</title>
+  <link rel="icon" href="data:,">
+  <script>
+    (() => {
+      let saved;
+      try { saved = localStorage.getItem('buddy-theme'); } catch (_) {}
+      const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = ['light', 'dark'].includes(saved) ? saved : dark ? 'dark' : 'light';
+    })();
+  </script>
+  <style>
+    :root { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-synthesis: none; }
+    :root, [data-theme="light"] { color-scheme: light; --bg:#ffffff; --surface:#f7f7f8; --soft:#ececec; --text:#0d0d0d; --muted:#555555; --border:#d1d1d1; --accent:#171717; --accent-text:#ffffff; --bubble:#f0f0f0; --focus:#333333; --error:#a32c30; --shadow:0 12px 38px #0000000d; }
+    [data-theme="dark"] { color-scheme: dark; --bg:#000000; --surface:#171717; --soft:#262626; --text:#f4f4f4; --muted:#b4b4b4; --border:#606060; --accent:#ededed; --accent-text:#171717; --bubble:#292929; --focus:#f4f4f4; --error:#ffb4ad; --shadow:0 12px 38px #00000066; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    button, textarea { font:inherit; }
+    button { cursor:pointer; }
+    button:focus-visible, textarea:focus-visible, a:focus-visible { outline:3px solid var(--focus); outline-offset:3px; }
+    .app { min-height:100dvh; display:flex; flex-direction:column; }
+    .topbar { min-height:76px; padding:14px clamp(18px,4vw,48px); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:16px; background:var(--surface); }
+    .brand { display:flex; align-items:center; gap:12px; min-width:0; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:var(--accent); color:var(--accent-text); font-weight:800; letter-spacing:-.06em; }
+    .brand-name { font-weight:750; letter-spacing:-.025em; font-size:15px; }
+    .brand-sub { color:var(--muted); font-size:12px; margin-top:2px; }
+    .theme-button { min-width:44px; min-height:44px; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:12px; padding:9px 13px; display:flex; align-items:center; gap:8px; font-size:13px; font-weight:650; }
+    .theme-button:hover, .retry:hover, .jump:hover { background:var(--soft); }
+    .theme-icon { font-size:19px; line-height:1; }
+    .workspace { flex:1; width:min(100%, 860px); margin:auto; padding:0 24px; display:flex; flex-direction:column; min-height:0; }
+    .intro { padding:clamp(48px, 10vh, 100px) 0 30px; max-width:610px; }
+    .eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); }
+    .eyebrow::before { content:''; width:7px; height:7px; background:var(--accent); border-radius:50%; }
+    h1 { font-size:clamp(2.25rem, 5vw, 3.6rem); line-height:1.1; letter-spacing:-.05em; margin:18px 0 16px; font-weight:720; }
+    .intro p { margin:0; color:var(--muted); line-height:1.65; max-width:500px; font-size:16px; }
+    .suggestions { display:flex; gap:8px; flex-wrap:wrap; margin-top:28px; }
+    .suggestion { border:1px solid var(--border); color:var(--text); background:var(--surface); border-radius:999px; padding:10px 14px; min-height:44px; font-size:13px; text-align:left; }
+    .suggestion:hover { background:var(--soft); }
+    .conversation { flex:1; padding:20px 0 24px; display:flex; flex-direction:column; gap:28px; }
+    .conversation:empty { display:none; }
+    .message { display:flex; gap:12px; min-width:0; align-items:flex-start; }
+    .avatar { flex:none; width:32px; height:32px; border-radius:10px; display:grid; place-items:center; font-size:12px; font-weight:750; background:var(--accent); color:var(--accent-text); }
+    .message-user { flex-direction:row-reverse; }
+    .message-user .avatar { background:var(--soft); color:var(--text); }
+    .message-body { min-width:0; max-width:min(100%, 690px); }
+    .message-name { font-size:12px; font-weight:700; color:var(--muted); margin:0 0 8px; }
+    .message-user .message-name { text-align:right; }
+    .message-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65; margin:0; font-size:15px; }
+    .message-user .message-text { background:var(--bubble); border-radius:18px 5px 18px 18px; padding:13px 17px; }
+    .message-assistant .message-text { padding:2px 0; }
+    .sources { margin-top:15px; padding-top:12px; border-top:1px solid var(--border); }
+    .sources-title { font-size:11px; text-transform:uppercase; letter-spacing:.08em; font-weight:700; color:var(--muted); }
+    .source-list { list-style:none; margin:9px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+    .source-list li { border:1px solid var(--border); background:var(--surface); border-radius:8px; padding:7px 10px; font-size:12px; line-height:1.4; overflow-wrap:anywhere; max-width:100%; }
+    .error-text { color:var(--error); }
+    .retry,.jump { border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:8px; padding:9px 13px; min-height:44px; margin-top:10px; }
+    .composer-wrap { position:sticky; bottom:0; padding:16px 0 max(18px, env(safe-area-inset-bottom)); background:var(--bg); }
+    .composer { background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); padding:14px 14px 12px 18px; }
+    .composer label { display:block; color:var(--muted); font-weight:650; font-size:12px; margin-bottom:8px; }
+    .composer-row { display:flex; gap:10px; align-items:flex-end; }
+    textarea { display:block; flex:1; min-width:0; min-height:44px; max-height:180px; resize:vertical; border:0; outline-offset:0; background:transparent; color:var(--text); font-size:16px; line-height:1.5; padding:8px 4px; }
+    textarea::placeholder { color:var(--muted); opacity:1; }
+    .send { flex:none; min-width:48px; min-height:48px; border:0; border-radius:12px; background:var(--accent); color:var(--accent-text); font-size:22px; font-weight:650; }
+    .send:hover { opacity:.85; } .send:disabled { opacity:.5; cursor:wait; }
+    .footnote { text-align:center; color:var(--muted); font-size:12px; margin:12px 0 0; line-height:1.4; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    [hidden] { display:none !important; }
+    @media(max-width:500px) { .topbar { min-height:68px; padding:12px 16px; } .workspace { padding:0 16px; } .brand-sub { display:none; } .theme-button { padding:8px 10px; } .intro { padding-top:48px; } .conversation { gap:24px; } .composer-wrap { padding-top:12px; } }
+    @media(prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true">p.</div><div><div class="brand-name">Onboarding Buddy</div><div class="brand-sub">Paynow · Engineering</div></div></div>
+    <button class="theme-button" id="theme-toggle" type="button" aria-label="Switch theme"><span class="theme-icon" aria-hidden="true">◐</span><span id="theme-label">Dark mode</span></button>
+  </header>
+  <main class="workspace">
+    <section class="intro" id="intro">
+      <div class="eyebrow">Your guide to Paynow</div>
+      <h1>Good to have<br>you here.</h1>
+      <p>Find your way around, one question at a time. Ask about getting set up, engineering practices, or how things work at Paynow.</p>
+      <div class="suggestions" aria-label="Example questions">
+        <button class="suggestion" type="button">How do I set up my laptop?</button>
+        <button class="suggestion" type="button">How do I request database access?</button>
+        <button class="suggestion" type="button">What is our deploy process?</button>
+      </div>
+    </section>
+    <section id="conversation" class="conversation" aria-label="Conversation"></section>
+    <button id="jump" class="jump" type="button" hidden>Jump to latest ↓</button>
+    <div class="composer-wrap">
+      <form id="question-form" class="composer">
+        <label for="question">Ask your onboarding question</label>
+        <div class="composer-row"><textarea id="question" rows="1" placeholder="What would you like to know?" required></textarea><button id="submit" class="send" type="submit" aria-label="Send question">↑</button></div>
+      </form>
+      <p class="footnote">Answers are grounded in Paynow docs. Each question is answered independently.</p>
+    </div>
+  </main>
+</div>
+<div id="status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<script>
+  const form = document.querySelector('#question-form');
+  const input = document.querySelector('#question');
+  const send = document.querySelector('#submit');
+  const conversation = document.querySelector('#conversation');
+  const intro = document.querySelector('#intro');
+  const status = document.querySelector('#status');
+  const jump = document.querySelector('#jump');
+  const themeButton = document.querySelector('#theme-toggle');
+  const themeLabel = document.querySelector('#theme-label');
+  let pending = false;
+  let explicitTheme = false;
+  try { explicitTheme = ['light', 'dark'].includes(localStorage.getItem('buddy-theme')); } catch (_) {}
+  function updateThemeLabel() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    themeLabel.textContent = dark ? 'Light mode' : 'Dark mode';
+    themeButton.setAttribute('aria-label', dark ? 'Switch theme to light mode' : 'Switch theme to dark mode');
+  }
+  updateThemeLabel();
+  themeButton.addEventListener('click', () => {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    explicitTheme = true;
+    try { localStorage.setItem('buddy-theme', theme); } catch (_) {}
+    updateThemeLabel();
+  });
+  if (window.matchMedia) {
+    const preference = window.matchMedia('(prefers-color-scheme: dark)');
+    preference.addEventListener('change', event => {
+      if (!explicitTheme) { document.documentElement.dataset.theme = event.matches ? 'dark' : 'light'; updateThemeLabel(); }
+    });
+  }
+  function nearBottom() { return document.documentElement.scrollHeight - window.scrollY - window.innerHeight < 160; }
+  function showNewContent(wasNearBottom) {
+    if (wasNearBottom) window.scrollTo({top:document.documentElement.scrollHeight, behavior:'instant'});
+    else jump.hidden = false;
+  }
+  jump.addEventListener('click', () => { window.scrollTo({top:document.documentElement.scrollHeight, behavior:'instant'}); jump.hidden = true; });
+  window.addEventListener('scroll', () => { if (nearBottom()) jump.hidden = true; }, {passive:true});
+  function message(role, text) {
+    const row = document.createElement('article'); row.className = `message message-${role}`;
+    const avatar = document.createElement('div'); avatar.className = 'avatar'; avatar.setAttribute('aria-hidden','true'); avatar.textContent = role === 'user' ? 'Y' : 'p.';
+    const body = document.createElement('div'); body.className = 'message-body';
+    const name = document.createElement('div'); name.className = 'message-name'; name.textContent = role === 'user' ? 'You' : 'Onboarding Buddy';
+    const content = document.createElement('p'); content.className = 'message-text'; content.textContent = text;
+    body.append(name, content); row.append(avatar, body); conversation.append(row);
+    return {body, content};
+  }
+  async function ask(question, entry) {
+    if (pending) return;
+    pending = true; send.disabled = true; status.textContent = 'Looking through the docs.';
+    const wasNearBottom = nearBottom();
+    entry.body.querySelector('.retry')?.remove();
+    entry.body.querySelector('.sources')?.remove();
+    entry.content.className = 'message-text'; entry.content.textContent = 'Looking through the docs…';
+    showNewContent(wasNearBottom);
+    try {
+      const response = await fetch('/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({question})});
+      if (!response.ok) throw new Error('Request failed');
+      const reply = await response.json();
+      const wasNear = nearBottom();
+      entry.content.textContent = reply.answer;
+      if (reply.citations.length) {
+        const box = document.createElement('div'); box.className = 'sources';
+        const title = document.createElement('div'); title.className = 'sources-title'; title.textContent = 'Sources';
+        const list = document.createElement('ul'); list.className = 'source-list';
+        for (const citation of reply.citations) { const item = document.createElement('li'); item.textContent = `${citation.file} · ${citation.heading}`; list.append(item); }
+        box.append(title, list); entry.body.append(box);
+      }
+      if (input.value === question) input.value = '';
+      status.textContent = 'Answer ready.'; showNewContent(wasNear);
+    } catch (_) {
+      entry.content.textContent = 'Unable to get an answer right now. Please try again.'; entry.content.classList.add('error-text');
+      const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'retry'; retry.textContent = 'Retry';
+      retry.addEventListener('click', () => ask(question, entry)); entry.body.append(retry);
+      if (!input.value) input.value = question;
+      status.textContent = 'Unable to get an answer. Retry is available.';
+    } finally { pending = false; send.disabled = false; }
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (pending || !question) { if (!question) { input.setCustomValidity('Enter a question.'); input.reportValidity(); } return; }
+    input.setCustomValidity('');
+    const wasNear = nearBottom(); intro.hidden = true; message('user', question); const entry = message('assistant', 'Looking through the docs…');
+    input.value = ''; showNewContent(wasNear); ask(question, entry);
+  });
+  input.addEventListener('input', () => input.setCustomValidity(''));
+  input.addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); form.requestSubmit(); } });
+  document.querySelectorAll('.suggestion').forEach(button => button.addEventListener('click', () => { input.value = button.textContent; input.focus(); }));
+</script>
+</body>
+</html>
